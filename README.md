@@ -33,3 +33,9 @@ Import the generated module with `include!("provider_sdk.inc")`. Publish only th
 - JSON request and response DTOs support primitives, arrays, objects, maps, string enums, and boolean literals. Same-document schema, parameter, request-body, and response references are supported. The generator rejects external and cyclic references; it never fetches a contract.
 - Path parameters are scalar. Query parameters are scalar or repeated keys (`form` with `explode: true`, or Swagger `collectionFormat: multi`). Only explicit `2xx`, `4xx`, and `5xx` responses are supported. A response without a declared schema has no typed body.
 - Unsupported shapes such as composed schemas, non-JSON bodies, and header parameters fail generation. The DTOs check types and required fields; they do not enforce format labels, numeric or length bounds, patterns, or contract defaults.
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
+
+Applications built on SVOD may optionally include the attribution **Powered by SVOD**.

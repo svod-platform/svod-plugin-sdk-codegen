@@ -1,38 +1,44 @@
-# SVOD plugin SDK code generator
+# SVOD Plugin SDK Code Generator
 
-Generate a Rust client from selected operations in a local OpenAPI 3.0/3.1 or Swagger 2.0 JSON or YAML contract. The generator needs Ruby and its standard library. The generated module uses `serde`, `serde_json`, and the `svod-plugin-sdk-codegen` Rust crate.
+Generate deterministic Rust clients from selected operations in a local OpenAPI 3.0/3.1 or Swagger 2.0 JSON/YAML contract. This is a developer tool for an integration plugin that calls an upstream HTTP API, not an SVOD dynamic-plugin RPC generator.
 
-## Generate and check a client
+## Generate a client
 
-From the generator directory, supply a local contract and the methods the plugin needs:
+Requires Ruby and its standard library. The generated Rust code uses `serde`, `serde_json` and this crate's runtime types. The runtime crate has `publish = false` in [Cargo.toml](Cargo.toml); use a compatible source checkout.
 
 ```sh
-gen=generate.rb
-contract=provider.json
-output=provider_sdk.inc
-set -- 'widget=GET /widgets/{id}' 'create_widget=POST /widgets'
-
-tmp=$(mktemp "${output}.XXXXXX")
-ruby "$gen" "$contract" "$@" > "$tmp" && mv "$tmp" "$output"
+tmp=$(mktemp provider_sdk.inc.XXXXXX)
+ruby generate.rb provider.json 'widget=GET /widgets/{id}' > "$tmp" && mv "$tmp" provider_sdk.inc
 rm -f "$tmp"
-ruby "$gen" --check "$output" "$contract" "$@"
-ruby test_generate.rb
+ruby generate.rb --check provider_sdk.inc provider.json 'widget=GET /widgets/{id}'
 ```
 
-Run only the last two Ruby commands to check the checked-in generation. `--check` does not write files. The generated code has no paths or timestamps from the machine that ran the generator.
+Use a temporary output file and rename after successful generation in build scripts (see the [guide](docs/guide.md)). The generator reads local contracts, does not fetch external references or choose upstream endpoints, and emits only the operations requested.
 
-## Use in a plugin
+## Use the generated module
 
-Pass the generated `Client` a `svod_plugin_sdk_codegen::Transport`. The client turns typed inputs into a relative HTTP request, then returns the declared success or error variant for the upstream status. The transport URL-encodes each path and query component, adds the configured endpoint and credentials, and applies the plugin's redirect, timeout, and response size policies. Contract files cannot choose an upstream host or publish a plugin operation.
+In your integration crate:
 
-Import the generated module with `include!("provider_sdk.inc")`. Publish only the operations your manifest allows. Neither generation nor a successful request from the client changes `manifest.json` or registers routes.
+```toml
+svod-plugin-sdk-codegen = { version = "0.1", path = "../svod-plugin-sdk-codegen" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+```
 
-## Supported shapes
+Include the generated file with `include!("provider_sdk.inc")` from its containing Rust source module. Construct its `Client` with your own implementation of `svod_plugin_sdk_codegen::Transport`. The transport owns authentication, endpoint selection, URI encoding, redirects, deadlines, tracing and response-size limits.
 
-- Specify each operation as `'rust_method_name=METHOD /contract/path'`. The path is the key under `paths`, without the OpenAPI server prefix or Swagger `basePath`.
-- JSON request and response DTOs support primitives, arrays, objects, maps, string enums, and boolean literals. Same-document schema, parameter, request-body, and response references are supported. The generator rejects external and cyclic references; it never fetches a contract.
-- Path parameters are scalar. Query parameters are scalar or repeated keys (`form` with `explode: true`, or Swagger `collectionFormat: multi`). Only explicit `2xx`, `4xx`, and `5xx` responses are supported. A response without a declared schema has no typed body.
-- Unsupported shapes such as composed schemas, non-JSON bodies, and header parameters fail generation. The DTOs check types and required fields; they do not enforce format labels, numeric or length bounds, patterns, or contract defaults.
+See the [step-by-step guide](docs/guide.md) for a complete self-contained OpenAPI input, a fake transport for offline testing, schema support and output checking.
+
+## Develop
+
+```sh
+ruby test_generate.rb
+cargo test
+```
+
+The generator has Ruby tests; the runtime crate uses Rust edition 2024 and intentionally does not track a Cargo lockfile.
+
+See the [SVOD workspace setup and dependency map](https://github.com/svod-platform/.github/blob/main/docs/workspace.md) for the full source checkout.
 
 ## License
 

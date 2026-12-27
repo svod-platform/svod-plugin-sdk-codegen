@@ -5,7 +5,6 @@ edition = "2024"
 description = "Rust transport types and OpenAPI client generator for SVOD plugins."
 license = "Apache-2.0"
 repository = "https://github.com/svod-platform/svod-plugin-sdk-codegen"
-publish = false
 
 [lints.clippy]
 unwrap_used = "deny"

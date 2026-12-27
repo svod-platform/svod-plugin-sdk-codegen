@@ -4,7 +4,7 @@ Generate deterministic Rust clients from selected operations in a local OpenAPI 
 
 ## Generate a client
 
-Requires Ruby and its standard library. The generated Rust code uses `serde`, `serde_json` and this crate's runtime types. The runtime crate has `publish = false` in [Cargo.toml](Cargo.toml); use a compatible source checkout.
+Requires Ruby and its standard library. The generated Rust code uses `serde`, `serde_json` and this crate's runtime types. The generator runs from a source checkout; the Rust runtime types can be used as a Cargo dependency once the crate is released.
 
 ```sh
 tmp=$(mktemp provider_sdk.inc.XXXXXX)
